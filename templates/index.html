@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+    <title>ClearVault | Secure Escrow</title>
+</head>
+<body>
+    <div class="app-container">
+        <header>
+            <h1>Clear<span>Vault</span></h1>
+            <p style="font-size: 0.75rem; color: #64748b; margin-bottom: 20px;">Safe Transactions</p>
+        </header>
+        
+        <div class="card-content">
+            <span id="status">{{ data.status }}</span>
+            <h2 id="balance">R {{ "{:,.2f}".format(data.balance) }}</h2>
+            
+            <div class="button-group">
+                <button id="depBtn" onclick="handleAction('/deposit')">Deposit R1,500.00</button>
+                <button id="relBtn" onclick="handleAction('/release')" disabled>Release to Vendor</button>
+            </div>
+        </div>
+        
+        <footer style="margin-top: 30px; font-size: 0.7rem; color: #94a3b8;">
+            🛡️ Secured by ClearVault Logic
+        </footer>
+    </div>
+
+    <script>
+        async function handleAction(endpoint) {
+            const response = await fetch(endpoint, { method: 'POST' });
+            const result = await response.json();
+            
+            // UI Feedback
+            document.getElementById('balance').innerText = "R " + result.balance.toLocaleString();
+            const statusEl = document.getElementById('status');
+            statusEl.innerText = result.status;
+            
+            // Logic to toggle buttons
+            if(endpoint === '/deposit') {
+                document.getElementById('depBtn').disabled = true;
+                document.getElementById('relBtn').disabled = false;
+                statusEl.style.background = "#fef3c7"; // Warning/Locked color
+                statusEl.style.color = "#92400e";
+            } else {
+                document.getElementById('relBtn').disabled = true;
+                statusEl.style.background = "#dcfce7"; // Success color
+                statusEl.style.color = "#166534";
+            }
+        }
+    </script>
+</body>
+</html>

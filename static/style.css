@@ -1,0 +1,93 @@
+/* Modern Fintech Palette 2026 */
+:root {
+    --primary-green: #27ae60;
+    --background-gray: #f8fafc;
+    --card-bg: rgba(255, 255, 255, 0.85);
+    --text-main: #1e293b;
+    --shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+}
+
+body {
+    background-color: var(--background-gray);
+    color: var(--text-main);
+    font-family: 'Inter', -apple-system, sans-serif; 
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+    margin: 0;
+}
+
+.app-container {
+    background: var(--card-bg);
+    backdrop-filter: blur(10px); 
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    border-radius: 24px;
+    padding: 40px;
+    box-shadow: var(--shadow);
+    width: 380px;
+    text-align: center;
+}
+
+h1 {
+    font-size: 1.8rem;
+    font-weight: 800;
+    margin-bottom: 5px;
+}
+
+h1 span {
+    color: var(--primary-green);
+}
+
+#status {
+    font-size: 0.85rem;
+    font-weight: 600;
+    background: #e2e8f0;
+    padding: 6px 16px;
+    border-radius: 20px;
+    display: inline-block;
+    margin-bottom: 25px;
+    transition: all 0.3s ease;
+}
+
+#balance {
+    font-size: 2.5rem;
+    font-weight: 700;
+    margin-bottom: 30px;
+}
+
+.button-group {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+button {
+    padding: 16px;
+    border: none;
+    border-radius: 14px;
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+button:first-child {
+    background: #1e293b;
+    color: white;
+}
+
+button:last-child {
+    background: var(--primary-green);
+    color: white;
+}
+
+button:hover {
+    transform: translateY(-2px); 
+}
+
+button:disabled {
+    background: #cbd5e1;
+    cursor: not-allowed;
+    transform: none;
+}
