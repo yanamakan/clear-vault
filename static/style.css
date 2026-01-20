@@ -1,93 +1,117 @@
-/* Modern Fintech Palette 2026 */
+/* Modern Fintech Palette */
 :root {
     --primary-green: #27ae60;
+    --primary-purple: #764ba2;
     --background-gray: #f8fafc;
-    --card-bg: rgba(255, 255, 255, 0.85);
     --text-main: #1e293b;
-    --shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+    --card-bg: rgba(255, 255, 255, 0.95);
+    --shadow: 0 20px 50px rgba(0, 0, 0, 0.05);
 }
 
 body {
-    background-color: var(--background-gray);
+    background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
     color: var(--text-main);
     font-family: 'Inter', -apple-system, sans-serif; 
     display: flex;
     justify-content: center;
-    align-items: center;
-    height: 100vh;
+    align-items: flex-start;
+    min-height: 100vh;
     margin: 0;
+    padding: 30px 15px; 
 }
 
+/* Portrait Container */
 .app-container {
     background: var(--card-bg);
-    backdrop-filter: blur(10px); 
-    border: 1px solid rgba(255, 255, 255, 0.3);
-    border-radius: 24px;
-    padding: 40px;
+    backdrop-filter: blur(12px);
+    padding: 24px;
+    border-radius: 32px;
     box-shadow: var(--shadow);
-    width: 380px;
+    width: 100%;
+    max-width: 400px; /* Forces professional portrait orientation */
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    border: 1px solid rgba(255, 255, 255, 0.4);
+}
+
+header { text-align: center; margin-bottom: 5px; }
+header h1 { font-size: 1.5rem; font-weight: 800; margin: 0; }
+header h1 span { color: var(--primary-green); }
+
+/* The Vault Card */
+.card-content {
+    background: white;
+    padding: 24px;
+    border-radius: 24px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.03);
     text-align: center;
-}
-
-h1 {
-    font-size: 1.8rem;
-    font-weight: 800;
-    margin-bottom: 5px;
-}
-
-h1 span {
-    color: var(--primary-green);
+    border: 1px solid #f1f5f9;
 }
 
 #status {
-    font-size: 0.85rem;
-    font-weight: 600;
-    background: #e2e8f0;
-    padding: 6px 16px;
-    border-radius: 20px;
+    font-size: 0.7rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    background: #f1f5f9;
+    padding: 6px 14px;
+    border-radius: 100px;
     display: inline-block;
-    margin-bottom: 25px;
-    transition: all 0.3s ease;
+    color: #475569;
 }
 
 #balance {
-    font-size: 2.5rem;
-    font-weight: 700;
-    margin-bottom: 30px;
+    font-size: 2.8rem;
+    font-weight: 800;
+    margin: 12px 0;
+    letter-spacing: -1px;
 }
 
-.button-group {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
+/* Vertical Form Stacking */
+.button-group { display: flex; flex-direction: column; gap: 12px; }
+
+input[type="number"], input[type="text"], input[type="password"], select {
+    width: 100%;
+    padding: 14px;
+    border: 1.5px solid #e2e8f0;
+    border-radius: 12px;
+    font-size: 1rem;
+    box-sizing: border-box;
 }
 
 button {
+    width: 100%;
     padding: 16px;
     border: none;
     border-radius: 14px;
-    font-size: 1rem;
-    font-weight: 600;
+    font-weight: 700;
     cursor: pointer;
-    transition: 0.2s;
-}
-
-button:first-child {
-    background: #1e293b;
+    transition: all 0.2s;
+    background: var(--primary-purple);
     color: white;
 }
 
-button:last-child {
-    background: var(--primary-green);
-    color: white;
+button:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(118, 75, 162, 0.2); }
+button:disabled { background: #cbd5e1; cursor: not-allowed; transform: none; }
+
+/* Activity History Box */
+.log-container {
+    background: #f8fafc;
+    padding: 20px;
+    border-radius: 20px;
+    border: 1px solid #e2e8f0;
 }
 
-button:hover {
-    transform: translateY(-2px); 
+.log-container h3 { font-size: 0.85rem; margin-top: 0; color: #64748b; }
+
+#log-list { list-style: none; padding: 0; margin: 0; }
+#log-list li {
+    padding: 10px 0;
+    border-bottom: 1px solid #f1f5f9;
+    font-size: 0.8rem;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
 }
 
-button:disabled {
-    background: #cbd5e1;
-    cursor: not-allowed;
-    transform: none;
-}
+.log-time { font-weight: 700; color: var(--primary-green); }

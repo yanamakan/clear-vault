@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html class="login-body">
+<head>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+    <title>Login | ClearVault</title>
+</head>
+<body class="login-body">
+    <div class="login-container">
+        <h2>Clear<span>Vault</span></h2>
+        <p>Secure Escrow for Small Businesses</p>
+        
+        <div class="login-input-group">
+            <input type="text" id="user" placeholder="Username">
+            <input type="password" id="pass" placeholder="Password">
+            <select id="role">
+                <option value="customer">I am a Customer</option>
+                <option value="vendor">I am a Vendor </option>
+            </select>
+        </div>
+
+        <button class="auth-btn" onclick="auth('login')">Sign In</button>
+        <button class="switch-btn" onclick="auth('signup')">New here? Create an account</button>
+    </div>
+
+    <script>
+        async function auth(type) {
+    const username = document.getElementById('user').value;
+    const password = document.getElementById('pass').value;
+    const role = document.getElementById('role').value;
+
+    if (!username || !password) {
+        return alert("Please fill in all fields.");
+    }
+
+    try {
+        const response = await fetch('/' + type, {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({ username, password, role })
+        });
+        const result = await response.json();
+        
+        if (result.message) {
+            // If signup was successful, automatically try to log them in
+            if (type === 'signup') {
+                alert("Account created! Logging you in...");
+                await auth('login'); 
+            } else {
+                window.location.href = "/"; // Success! Go to dashboard
+            }
+        } else {
+            alert(result.error || "Something went wrong.");
+        }
+    } catch (err) {
+        console.error(err);
+        alert("Server error! Make sure app.py is running and the database is not locked.");
+    }
+}
+    </script>
+</body>
+</html>
