@@ -3,7 +3,7 @@
 <head>
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
-    <title>ClearVault | Portrait Dashboard</title>
+    <title>ClearVault | Professional Dashboard</title>
 </head>
 <body>
     <div class="app-container">
@@ -22,21 +22,54 @@
             <h2 id="balance">R {{ "{:,.2f}".format(data.balance) }}</h2>
             
             <div class="button-group">
-                {% if data.role == 'vendor' %}
-                    <input type="text" id="targetCustomer" placeholder="Customer Username">
-                    <input type="number" id="reqAmount" placeholder="Amount (R)">
-                    <button onclick="requestPayment()">Send Handshake Request</button>
-                {% else %}
-                    {% if data.status == 'Awaiting Customer Acceptance' %}
-                        <p style="font-size: 0.9rem; margin-bottom: 10px;">Vendor Requested: R {{ "{:,.2f}".format(data.requested) }}</p>
-                        <button onclick="handleAction('/accept_request')">Accept Request</button>
-                    {% elif data.status == 'Request Accepted - Awaiting Deposit' %}
-                        <input type="number" id="depAmount" placeholder="Amount (Min: R{{ data.requested }})">
-                        <button onclick="depositFunds()">Deposit & Lock Funds</button>
+                {% if data.status == 'Under Review' %}
+                    <div style="background: #f1f5f9; padding: 20px; border-radius: 16px; border: 2px dashed #94a3b8; text-align: center;">
+                        <p style="margin: 0; font-size: 0.9rem; color: #475569; font-weight: 600;">🔒 Transaction Frozen</p>
+                        <p style="font-size: 0.75rem; color: #64748b; margin-top: 8px;">A Third-Party Checker is reviewing the logs to resolve this dispute.</p>
+                    </div>
+
+                {% elif data.role == 'vendor' %}
+                    {% if data.status == 'Service Requested' %}
+                        <input type="number" id="reqAmount" placeholder="Enter Quote (R)">
+                        <button onclick="requestPayment()">Accept & Send Quote</button>
                     {% elif data.status == 'Locked in Vault' %}
-                        <button onclick="handleAction('/release')" style="background: #27ae60;">Release to Vendor</button>
-                        <button onclick="openRefundModal()" style="background: #e74c3c;">Request Refund</button>
+                        <p style="color: #27ae60; font-weight: 600; margin-bottom: 10px;">Funds Secured. Waiting for release.</p>
+                        <button onclick="raiseDispute()" style="background: #1e293b; color: white;">Raise Dispute (Service Delivered)</button>
+                    {% else %}
+                        <p style="font-size: 0.8rem; color: #64748b;">Awaiting service requests...</p>
                     {% endif %}
+
+                {% else %}
+                    {% if data.status in ['Awaiting Request', 'Payment Released', 'Refunded'] %}
+                        <select id="vendor-search" style="margin-bottom: 12px; width: 100%; padding: 12px; border-radius: 12px; border: 1.5px solid #e2e8f0;">
+                            <option value="">Select a Vendor...</option>
+                        </select>
+                        <button onclick="requestService()" style="background: #764ba2;">Request Service</button>
+                    {% endif %}
+
+                    <div class="handshake-flow">
+                        {% if data.status == 'Service Requested' %}
+                            <p style="color: #764ba2; font-weight: 600;">Handshake sent! Waiting for quote...</p>
+                        {% elif data.status == 'Awaiting Customer Acceptance' %}
+                            <p>Quote: <strong>R {{ "{:,.2f}".format(data.requested) }}</strong></p>
+                            <button onclick="handleAction('/accept_request')" style="background: #27ae60;">Accept & Pay</button>
+                        
+                        {% elif data.status == 'Request Accepted - Awaiting Deposit' %}
+                            <div style="background: #f0fdf4; padding: 15px; border-radius: 12px; border: 1px solid #bbf7d0; margin-bottom: 10px;">
+                                <p style="margin: 0 0 10px 0; font-size: 0.8rem; color: #166534; font-weight: 600;">
+                                    Pay via Mobile Money / M-Pesa
+                                </p>
+                                <input type="text" id="phoneNum" placeholder="Phone: 072 123 4567" style="margin-bottom: 8px;">
+                                <input type="number" id="depAmount" placeholder="Amount (Min: R{{ data.requested }})">
+                            </div>
+                            <button onclick="depositFunds()" id="depBtn">Initiate Payment</button>
+
+                        {% elif data.status == 'Locked in Vault' %}
+                            <button onclick="handleAction('/release')" style="background: #27ae60;">Release to Vendor</button>
+                            <button onclick="openRefundModal()" style="background: #e74c3c; margin-top: 8px;">Request Refund</button>
+                            <button onclick="raiseDispute()" style="background: #1e293b; color: white; margin-top: 8px;">Raise Dispute</button>
+                        {% endif %}
+                    </div>
                 {% endif %}
             </div>
         </div>
@@ -57,64 +90,100 @@
     </div>
 
     <script>
-        // UI Helper: Show Error Box instead of Alert
-        function showError(message) {
-            const errorBox = document.getElementById('error-box');
-            errorBox.innerText = "⚠️ " + message;
-            errorBox.style.display = 'block';
-            setTimeout(() => { errorBox.style.display = 'none'; }, 5000);
+        const CURRENT_VAULT_ID = {{ data.vault_id | tojson }};
+
+        function showError(msg) {
+            const b = document.getElementById('error-box'); b.innerText = "⚠️ " + msg; b.style.display = 'block';
+            setTimeout(() => { b.style.display = 'none'; }, 5000);
         }
 
         async function updateLogs() {
-            try {
-                const response = await fetch('/get_logs');
-                const logs = await response.json();
-                document.getElementById('log-list').innerHTML = logs.map(log => 
-                    `<li><span class="log-time">${log.time.split(' ')[1]}</span><span>${log.message}</span></li>`
-                ).join('');
-            } catch (err) { console.error(err); }
+            if (!CURRENT_VAULT_ID) return;
+            const r = await fetch(`/get_logs?vault_id=${CURRENT_VAULT_ID}`); 
+            const logs = await r.json();
+            document.getElementById('log-list').innerHTML = logs.map(l => `<li><span class="log-time">${l.time.split(' ')[1]}</span><span>${l.message}</span></li>`).join('');
+        }
+
+        async function loadVendors() {
+            const d = document.getElementById('vendor-search'); if (!d) return;
+            const r = await fetch('/get_vendors'); const vendors = await r.json();
+            d.innerHTML = '<option value="">Select a Vendor...</option>' + vendors.map(v => `<option value="${v.id}">${v.username}</option>`).join('');
+        }
+
+        async function requestService() {
+            const s = document.getElementById('vendor-search'); if (!s.value) return showError("Select a vendor.");
+            await fetch('/request_service', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ vendor_id: s.value })});
+            location.reload();
         }
 
         async function requestPayment() {
-            const amount = document.getElementById('reqAmount').value;
-            const customer = document.getElementById('targetCustomer').value;
-            
-            const response = await fetch('/request_payment', {
-                method: 'POST',
-                headers: {'Content-Type': 'application/json'},
-                body: JSON.stringify({ amount, customer_name: customer })
-            });
-            
-            const result = await response.json();
-            if (result.error) showError(result.error);
-            else location.reload();
+            const a = document.getElementById('reqAmount').value;
+            await fetch('/request_payment', { method: 'POST', headers: {'Content-Type': 'application/json'}, 
+                body: JSON.stringify({ amount: a, vault_id: CURRENT_VAULT_ID })});
+            location.reload();
         }
 
+        // --- UPDATED DEPOSIT FUNCTION FOR DEMO ---
         async function depositFunds() {
-            const amount = document.getElementById('depAmount').value;
-            const response = await fetch('/deposit', {
-                method: 'POST',
-                headers: {'Content-Type': 'application/json'},
-                body: JSON.stringify({ amount })
-            });
-            
-            const result = await response.json();
-            if (result.error) showError(result.error);
-            else location.reload();
+            const a = document.getElementById('depAmount').value;
+            const p = document.getElementById('phoneNum').value;
+            const btn = document.getElementById('depBtn');
+
+            if (!p || !a) return showError("Please enter Phone Number and Amount");
+
+            // UX: Show loading state
+            btn.innerText = "Connecting to M-Pesa...";
+            btn.disabled = true;
+            btn.style.background = "#94a3b8";
+
+            try {
+                const r = await fetch('/deposit', { 
+                    method: 'POST', 
+                    headers: {'Content-Type': 'application/json'}, 
+                    body: JSON.stringify({ 
+                        amount: a, 
+                        phone_number: p, 
+                        vault_id: CURRENT_VAULT_ID 
+                    })
+                });
+                
+                const res = await r.json(); 
+                
+                if (res.error) {
+                    showError(res.error);
+                    btn.innerText = "Retry Payment";
+                    btn.disabled = false;
+                } else {
+                    btn.innerText = "Payment Confirmed!";
+                    btn.style.background = "#22c55e";
+                    setTimeout(() => location.reload(), 1500);
+                }
+            } catch (e) {
+                showError("Network Error");
+                btn.disabled = false;
+            }
         }
 
-        async function handleAction(endpoint) {
-            const response = await fetch(endpoint, { method: 'POST' });
-            const result = await response.json();
-            if (result.error) showError(result.error);
-            else location.reload();
+        async function handleAction(ep) { 
+            await fetch(ep, { method: 'POST', headers: {'Content-Type': 'application/json'}, 
+                body: JSON.stringify({ vault_id: CURRENT_VAULT_ID }) 
+            }); 
+            location.reload(); 
+        }
+        
+        async function raiseDispute() {
+            const reason = prompt("Please enter the reason for the dispute:");
+            if (!reason) return;
+            await fetch('/dispute', { method: 'POST', headers: {'Content-Type': 'application/json'}, 
+                body: JSON.stringify({ reason: reason, vault_id: CURRENT_VAULT_ID })});
+            location.reload();
         }
 
         function openRefundModal() { document.getElementById('refund-modal').style.display = 'flex'; }
         function closeModal() { document.getElementById('refund-modal').style.display = 'none'; }
         async function confirmRefund() { closeModal(); await handleAction('/refund'); }
 
-        window.onload = updateLogs;
+        window.onload = async function() { await updateLogs(); await loadVendors(); };
     </script>
 </body>
 </html>
